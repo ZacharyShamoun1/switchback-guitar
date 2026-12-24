@@ -11,9 +11,10 @@ struct Moment {
         let book = { (n: String) in ChordBook.chord(n) ?? ChordBook.all[0] }
         let first = t.beat(0)
         if m.mode == .wait, m.playing {
-            now = book(m.wait.chord); next = book(m.wait.next)
-            headline = "Play \(now.name)"
-            tip = m.hearing.map { $0 == now.name ? now.strumTip : "Hearing \($0)" } ?? now.strumTip
+            let c = book(m.wait.chord)
+            now = c; next = book(m.wait.next)
+            headline = "Play \(c.name)"
+            if let h = m.hearing, h != c.name { tip = "Hearing \(h)" } else { tip = c.strumTip }
             return
         }
         guard let p, p >= 0 else {
