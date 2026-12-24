@@ -1,0 +1,47 @@
+name: TestFlight
+on:
+  workflow_dispatch:
+  push: { tags: ["v*"] }
+concurrency: { group: testflight, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secrets
+        env: { KEY: "${{ secrets.ASC_KEY_P8 }}" }
+        run: |
+          ok=1
+          for n in ASC_KEY_ID ASC_ISSUER_ID TEAM KEY; do [ -n "${!n}" ] || { echo "::error::$n is missing"; ok=0; }; done
+          [ "${#TEAM}" = 10 ] || { echo "::error::APPLE_TEAM_ID should be 10 characters"; ok=0; }
+          case "$KEY" in *"BEGIN PRIVATE KEY"*"END PRIVATE KEY"*) ;; *) echo "::error::ASC_KEY_P8 should include the BEGIN and END lines"; ok=0;; esac
+          [ $ok = 1 ]
+          umask 077; printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8"
+          openssl pkey -in "$RUNNER_TEMP/key.p8" -noout || { echo "::error::ASC_KEY_P8 isn't a valid key"; exit 1; }
+      - name: Make the project
+        run: brew list xcodegen >/dev/null 2>&1 || brew install -q xcodegen; xcodegen generate
+      - name: Build
+        shell: bash -o pipefail {0}
+        run: |
+          xcodebuild archive -project Switchback.xcodeproj -scheme Switchback -destination 'generic/platform=iOS' -archivePath out.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=$BUILD 2>&1 | grep -E "error:|ARCHIVE"
+      - name: Sign and upload
+        shell: bash -o pipefail {0}
+        run: |
+          cat > export.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string>
+          <key>signingStyle</key><string>automatic</string><key>teamID</key><string>$TEAM</string><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath out.xcarchive -exportPath out -exportOptionsPlist export.plist -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tail -40
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"

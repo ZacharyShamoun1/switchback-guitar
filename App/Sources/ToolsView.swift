@@ -52,8 +52,11 @@ final class TunerModel {
 
     func start() async {
         problem = nil
-        do { try await ear.start { [weak self] p in self?.heard(p) }; on = true }
-        catch { problem = error.localizedDescription }
+        do {
+            try await ear.start { [weak self] p in self?.heard(p) }
+            // Left the screen while the permission question was up.
+            if Task.isCancelled { ear.stop() } else { on = true }
+        } catch { problem = error.localizedDescription }
     }
     func stop() { ear.stop(); on = false; reading = nil; AudioSetup.release() }
 
@@ -186,8 +189,18 @@ final class MetronomeModel {
             }
         }
     }
-    func stop() { guard on else { return }; on = false; run += 1; speaker.stop(); onPractice?(since); since = nil }
-    private func restart() { if on { on = false; run += 1; speaker.stop(); start() } }
+    func stop() { guard on else { return }; pending?.cancel(); on = false; run += 1; speaker.stop(); onPractice?(since); since = nil }
+    @ObservationIgnored private var pending: Task<Void, Never>?
+    /// Waits for a moment so dragging the slider doesn't stutter.
+    private func restart() {
+        guard on else { return }
+        pending?.cancel()
+        pending = Task {
+            try? await Task.sleep(for: .milliseconds(180))
+            guard !Task.isCancelled, on else { return }
+            on = false; run += 1; speaker.stop(); start()
+        }
+    }
     private var bar: (start: Double, bpm: Int)? { speaker.heardFrames.flatMap { f in bars.last { $0.start <= f } } }
     var beat: Int? {
         guard on, let f = speaker.heardFrames, let b = bar else { return nil }

@@ -6,7 +6,10 @@ concurrency: { group: check, cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
   build:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix: { mac: [macos-26, macos-26-intel] }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -26,4 +29,4 @@ jobs:
         run: mkdir -p shots && xcrun xcresulttool export attachments --path out.xcresult --output-path shots || true; tail -c 200000 build.log > shots/build.log || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: shots, path: shots }
+        with: { name: "shots-${{ matrix.mac }}", path: shots }

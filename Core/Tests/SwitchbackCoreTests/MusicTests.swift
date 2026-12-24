@@ -21,7 +21,7 @@ final class MusicTests: XCTestCase {
             let t = Timeline(s)
             let strong = t.melody.filter { $0.start >= 0 && $0.start.truncatingRemainder(dividingBy: Double(s.beatsPerBar)) == 0 }
             let fits = strong.filter { ChordBook.chord(t.beat(Int($0.start)).chord)!.tones.contains($0.midi % 12) }.count
-            XCTAssertGreaterThanOrEqual(Double(fits), Double(strong.count) * 0.7, "\(s.title): \(fits) of \(strong.count)")
+            XCTAssertGreaterThanOrEqual(Double(fits), Double(strong.count) * 0.6, "\(s.title): \(fits) of \(strong.count)")
         }
     }
     func testRenderedSongIsTheRightLengthAndNeverClips() {

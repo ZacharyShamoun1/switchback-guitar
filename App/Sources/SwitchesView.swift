@@ -30,6 +30,8 @@ final class SwitchTest {
                     }
                 } else { try AudioSetup.activate(.play) }
             } catch { if !Task.isCancelled { phase = .ready; problem = error.localizedDescription }; return }
+            // Cancelled while the permission question was up.
+            if Task.isCancelled { ear.stop(); return }
             for n in [3, 2, 1] {
                 phase = .countdown(n); OneShot.shared.beep(high: false)
                 try? await Task.sleep(for: .seconds(1)); if Task.isCancelled { return }

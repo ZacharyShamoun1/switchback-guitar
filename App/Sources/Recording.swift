@@ -32,7 +32,7 @@ final class RecordingPlayer {
             }
         }
     }
-    private let player = MPMusicPlayerController.applicationMusicPlayer
+    private lazy var player = MPMusicPlayerController.applicationMusicPlayer
     private var clock = SmoothClock()
     private var poll: Timer?
     private(set) var playing = false
