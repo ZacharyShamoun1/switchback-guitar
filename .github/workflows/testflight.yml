@@ -1,11 +1,53 @@
 name: TestFlight
 on:
   workflow_dispatch:
+    inputs:
+      upload: { description: Build and upload after checking the Apple setup, type: boolean, default: true }
   push: { tags: ["v*"] }
 concurrency: { group: testflight, cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the Apple setup
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install -q pyjwt cryptography
+          python3 - <<'P'
+          import os,sys,time,json,urllib.request,urllib.error
+          bad=[]
+          def fail(m): bad.append(m); print('::error::'+m)
+          e={k:os.environ[k].strip() for k in('ASC_KEY_ID','ASC_ISSUER_ID','TEAM','KEY')}
+          for k,n in(('ASC_KEY_ID','ASC_KEY_ID'),('ASC_ISSUER_ID','ASC_ISSUER_ID'),('TEAM','APPLE_TEAM_ID'),('KEY','ASC_KEY_P8')):
+              if not e[k]: fail(n+' is missing')
+          if bad: sys.exit(1)
+          if len(e['TEAM'])!=10: fail('APPLE_TEAM_ID should be 10 characters')
+          if 'BEGIN PRIVATE KEY' not in e['KEY']: fail('ASC_KEY_P8 should include the BEGIN and END lines'); sys.exit(1)
+          import jwt
+          try: t=jwt.encode({'iss':e['ASC_ISSUER_ID'],'iat':int(time.time()),'exp':int(time.time())+600,'aud':'appstoreconnect-v1'},e['KEY'],algorithm='ES256',headers={'kid':e['ASC_KEY_ID']})
+          except Exception: fail("ASC_KEY_P8 isn't a valid key"); sys.exit(1)
+          def get(p):
+              try: return json.load(urllib.request.urlopen(urllib.request.Request('https://api.appstoreconnect.apple.com/v1/'+p,headers={'Authorization':'Bearer '+t})))['data']
+              except urllib.error.HTTPError as x:
+                  fail({401:'Apple rejected the key. Check ASC_KEY_ID, ASC_ISSUER_ID and that the .p8 matches',403:"The key isn't allowed to do this. It needs the Admin role, or an Apple agreement needs accepting"}.get(x.code,'Apple answered %d'%x.code)); sys.exit(1)
+          b=[x for x in get('bundleIds?filter[identifier]=com.switchbackguitar.app&limit=50') if x['attributes']['identifier']=='com.switchbackguitar.app']
+          print('Key works')
+          if not b: fail('The bundle ID com.switchbackguitar.app is not registered yet')
+          elif b[0]['attributes'].get('seedId') not in (None,e['TEAM']): fail('APPLE_TEAM_ID does not match the team that owns the bundle ID')
+          else: print('Bundle ID found')
+          if not get('apps?filter[bundleId]=com.switchbackguitar.app'): fail('The app is not in App Store Connect yet')
+          else: print('App found')
+          sys.exit(1 if bad else 0)
+          P
   upload:
+    needs: setup
+    if: github.event_name == 'push' || inputs.upload
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -15,16 +57,9 @@ jobs:
       BUILD: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check the secrets
+      - name: Put the key in place
         env: { KEY: "${{ secrets.ASC_KEY_P8 }}" }
-        run: |
-          ok=1
-          for n in ASC_KEY_ID ASC_ISSUER_ID TEAM KEY; do [ -n "${!n}" ] || { echo "::error::$n is missing"; ok=0; }; done
-          [ "${#TEAM}" = 10 ] || { echo "::error::APPLE_TEAM_ID should be 10 characters"; ok=0; }
-          case "$KEY" in *"BEGIN PRIVATE KEY"*"END PRIVATE KEY"*) ;; *) echo "::error::ASC_KEY_P8 should include the BEGIN and END lines"; ok=0;; esac
-          [ $ok = 1 ]
-          umask 077; printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8"
-          openssl pkey -in "$RUNNER_TEMP/key.p8" -noout || { echo "::error::ASC_KEY_P8 isn't a valid key"; exit 1; }
+        run: umask 077; printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8"
       - name: Make the project
         run: brew list xcodegen >/dev/null 2>&1 || brew install -q xcodegen; xcodegen generate
       - name: Build
