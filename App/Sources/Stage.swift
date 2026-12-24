@@ -78,7 +78,7 @@ struct Stage: View {
             if !big { ChordDiagram(chord: shape, ink: k.ink, paper: k.fill).frame(maxWidth: .infinity) }
         }
         .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(k.fill).foregroundStyle(k.ink)
+        .background(k.fill, ignoresSafeAreaEdges: []).foregroundStyle(k.ink)
         .accessibilityElement(children: .combine)
     }
 }

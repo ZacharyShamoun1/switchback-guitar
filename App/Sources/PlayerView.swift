@@ -95,9 +95,9 @@ private struct BandControls: View {
                 if model.song.hasMelody { Toggle("Tune", isOn: $store.log.band.melody) }
                 Toggle("Click", isOn: $store.log.band.click)
                 Toggle("Double tap when it's time to move", isOn: $store.log.band.cue)
-                Picker("Strum", selection: $store.log.band.strum) { ForEach(Timeline.Strum.allCases, id: \.self) { Text($0.label).tag($0) } }
-                Picker("Start moving", selection: $store.log.band.lead) {
-                    Text("1 beat early").tag(1); Text("2 beats early").tag(2); Text("3 beats early").tag(3)
+                LabeledContent("Strum") { Picker("Strum", selection: $store.log.band.strum) { ForEach(Timeline.Strum.allCases, id: \.self) { Text($0.label).tag($0) } } }
+                LabeledContent("Start moving") {
+                    Picker("Start moving", selection: $store.log.band.lead) { Text("1 beat early").tag(1); Text("2 beats early").tag(2); Text("3 beats early").tag(3) }
                 }
             }
             .disabled(model.phase != .idle)

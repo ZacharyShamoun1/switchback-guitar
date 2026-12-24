@@ -49,6 +49,34 @@ final class ScreensTests: XCTestCase {
         XCTAssert(a.staticTexts["Test tune"].waitForExistence(timeout: 5)); shot("23-added")
     }
 
+    @MainActor func testLiningUpWithAnotherApp() {
+        let a = launch(["-song", "usa"])
+        a.buttons["Real song"].tap(); a.buttons["Another app"].tap(); a.buttons["I'm ready to tap"].tap()
+        let pad = a.buttons["Tap on every beat"]; XCTAssert(pad.waitForExistence(timeout: 5))
+        let spot = a.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: pad.frame.midX, dy: pad.frame.midY))
+        for _ in 0..<8 { spot.tap() }
+        XCTAssert(a.buttons["Next chord"].waitForExistence(timeout: 5), "Eight taps should start the chords"); shot("14-lining-up")
+        a.buttons["Next chord"].tap(); a.buttons["1 beat sooner"].tap(); a.buttons["Press when A starts"].tap(); shot("15-lined-up")
+        a.buttons["Stop"].tap()
+    }
+
+    @MainActor func testCountingByHand() {
+        let a = launch(["-tab", "switches"])
+        a.switches.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        a.buttons["Start the minute"].tap(); Thread.sleep(forTimeInterval: 1.2); shot("16-countdown")
+        XCTAssert(a.buttons["Stop"].waitForExistence(timeout: 8)); Thread.sleep(forTimeInterval: 2); shot("17-counting")
+        XCTAssert(a.buttons["Save"].waitForExistence(timeout: 75)); shot("18-result")
+        a.buttons["Save"].tap(); XCTAssert(a.buttons["Start the minute"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor func testDark() {
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = .light }
+        _ = launch([]); shot("30-dark-today")
+        _ = launch(["-song", "skip", "-demoBeat", "6.3"]); shot("31-dark-player")
+        _ = launch(["-tab", "switches"]); shot("32-dark-switches")
+    }
+
     /// Turning down the microphone should explain itself, not crash or hang.
     @MainActor func testWaitModeWithoutMicrophone() {
         addUIInterruptionMonitor(withDescription: "mic") { alert in

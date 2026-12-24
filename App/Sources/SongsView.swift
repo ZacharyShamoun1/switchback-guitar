@@ -61,7 +61,7 @@ private struct SongRow: View {
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("\(Int(t.switchesPerMinute(bpm: song.bpm).rounded()))").font(.title3.weight(.heavy)).monospacedDigit()
-                    Text("a minute").font(.caption).foregroundStyle(.secondary)
+                    Text("switches\na minute").font(.caption).multilineTextAlignment(.trailing).foregroundStyle(.secondary)
                 }.accessibilityElement(children: .ignore).accessibilityLabel("\(Int(t.switchesPerMinute(bpm: song.bpm).rounded())) switches a minute")
             }
             HStack(spacing: 5) {
