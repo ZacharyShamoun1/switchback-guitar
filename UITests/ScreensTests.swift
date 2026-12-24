@@ -1,0 +1,57 @@
+import XCTest
+
+final class ScreensTests: XCTestCase {
+    override func setUp() { continueAfterFailure = true }
+
+    @MainActor private func launch(_ args: [String]) -> XCUIApplication {
+        let a = XCUIApplication(); a.launchArguments = ["-demo"] + args; a.launch(); return a
+    }
+    @MainActor private func shot(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.8)
+        let s = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); s.name = name; s.lifetime = .keepAlways; add(s)
+    }
+
+    @MainActor func testScreens() {
+        var a = launch([]); XCTAssert(a.staticTexts["days in a row"].exists || a.buttons.count > 3); shot("01-today")
+        a.tabBars.buttons["Songs"].tap(); shot("02-songs")
+        a.buttons["All"].tap(); a.swipeUp(); shot("03-songs-all")
+        a.tabBars.buttons["Switches"].tap(); shot("04-switches")
+        a.tabBars.buttons["Tools"].tap(); shot("05-tools")
+        a = launch(["-song", "usa"]); shot("06-player-idle")
+        a.swipeUp(); shot("07-player-options")
+        a = launch(["-song", "skip", "-demoBeat", "6.3"]); shot("08-player-moving")
+        a = launch(["-song", "heaven", "-demoBeat", "20.6"]); shot("09-player-chords")
+        a = launch(["-song", "dusty"]); a.buttons["Real song"].tap(); shot("10-real-song")
+        a = launch(["-tool", "metronome"]); shot("11-metronome")
+        a = launch(["-tool", "chords"]); shot("12-chords")
+        a = launch(["-tool", "E"]); shot("13-chord-e")
+    }
+
+    @MainActor func testPlayStopAndCount() {
+        let a = launch(["-song", "usa"])
+        let play = a.buttons["Play"]; XCTAssert(play.waitForExistence(timeout: 5)); play.tap()
+        XCTAssert(a.buttons["Stop"].waitForExistence(timeout: 15), "Playback never started")
+        Thread.sleep(forTimeInterval: 8); shot("20-playing")
+        a.buttons["Stop"].tap(); XCTAssert(a.buttons["Play"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor func testMetronomeAndSongEditor() {
+        var a = launch(["-tool", "metronome"])
+        a.buttons["Start"].tap(); Thread.sleep(forTimeInterval: 2); shot("21-metronome-on"); a.buttons["Stop"].tap()
+        a = launch(["-tab", "songs"])
+        a.buttons["Folk"].tap()
+        let add = a.buttons["Add your own song"]
+        for _ in 0..<8 where !add.isHittable { a.swipeUp() }
+        add.tap()
+        a.textFields["Song name"].tap(); a.textFields["Song name"].typeText("Test tune"); shot("22-editor")
+        a.buttons["Save"].tap()
+        a.swipeDown(velocity: .fast); a.swipeDown(velocity: .fast); a.buttons["Popular"].tap()
+        XCTAssert(a.staticTexts["Test tune"].waitForExistence(timeout: 5)); shot("23-added")
+    }
+
+    @MainActor func testWelcome() {
+        let a = XCUIApplication(); a.launchArguments = []; a.launch()
+        XCTAssert(a.buttons["Start playing"].waitForExistence(timeout: 5)); shot("24-welcome")
+        a.buttons["Start playing"].tap(); shot("25-first-day")
+    }
+}

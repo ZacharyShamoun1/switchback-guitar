@@ -1,0 +1,48 @@
+name: Switchback
+options:
+  bundleIdPrefix: com.switchbackguitar
+  deploymentTarget: { iOS: "17.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+packages:
+  SwitchbackCore: { path: Core }
+targets:
+  Switchback:
+    type: application
+    platform: iOS
+    sources: [App/Sources, App/Assets.xcassets]
+    dependencies: [{ package: SwitchbackCore }]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Switchback
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSMicrophoneUsageDescription: Switchback listens to your guitar to tune it, count chord switches and check your chords. Nothing is recorded or sent anywhere.
+        NSAppleMusicUsageDescription: Switchback plays the songs you pick from Apple Music while the chords scroll along.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.switchbackguitar.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+  SwitchbackUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: Switchback }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.switchbackguitar.app.uitests } }
+schemes:
+  Switchback:
+    build: { targets: { Switchback: all, SwitchbackUITests: [test] } }
+    test: { config: Debug, targets: [SwitchbackUITests] }
+    archive: { config: Release }

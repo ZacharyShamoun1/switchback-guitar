@@ -23,6 +23,8 @@ public struct PracticeLog: Codable, Sendable, Equatable {
     public var tempos: [String: Int] = [:]
     public var band = BandOptions()
     public var tunedOn: String?
+    /// Last day each song was played to the end.
+    public var playedOn: [String: String] = [:]
     public var onboarded = false
 
     public struct Track: Codable, Hashable, Identifiable, Sendable {
@@ -38,7 +40,7 @@ public struct PracticeLog: Codable, Sendable, Equatable {
         let c = try d.container(keyedBy: CodingKeys.self)
         func get<T: Decodable>(_ k: CodingKeys, _ into: inout T) { if let v = try? c.decodeIfPresent(T.self, forKey: k) { into = v } }
         get(.known, &known); get(.scores, &scores); get(.plays, &plays); get(.seconds, &seconds); get(.custom, &custom)
-        get(.maps, &maps); get(.tracks, &tracks); get(.tempos, &tempos); get(.band, &band); get(.onboarded, &onboarded)
+        get(.maps, &maps); get(.tracks, &tracks); get(.tempos, &tempos); get(.band, &band); get(.onboarded, &onboarded); get(.playedOn, &playedOn)
         tunedOn = try? c.decodeIfPresent(String.self, forKey: .tunedOn)
     }
 

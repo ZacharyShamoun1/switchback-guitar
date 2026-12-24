@@ -4,3 +4,4 @@ DerivedData/
 *.p8
 *.mobileprovision
 .DS_Store
+App/Info.plist
