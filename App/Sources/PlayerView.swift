@@ -4,7 +4,8 @@ import SwitchbackCore
 
 struct PlayerView: View {
     @State private var model: PlayerModel
-    @State private var picking = false, editing = false
+    @State private var picking = false
+    @State private var editing = false
     @Environment(\.scenePhase) private var scene
     @Environment(\.dismiss) private var dismiss
 
@@ -223,7 +224,9 @@ struct TouchDown: ViewModifier {
 
 struct TrackPicker: View {
     let model: PlayerModel
-    @State private var words = "", results: [PracticeLog.Track] = [], state = "Searching"
+    @State private var words = ""
+    @State private var results: [PracticeLog.Track] = []
+    @State private var state = "Searching"
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {

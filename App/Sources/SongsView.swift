@@ -4,7 +4,8 @@ import SwitchbackCore
 struct SongsView: View {
     @Environment(Store.self) private var store
     @Environment(Nav.self) private var nav
-    @State private var filter: Filter = .ready, adding = false
+    @State private var filter: Filter = .ready
+    @State private var adding = false
 
     enum Filter: String, CaseIterable, Identifiable {
         case ready = "Can play", popular = "Popular", folk = "Folk", all = "All"
@@ -80,7 +81,12 @@ struct SongEditor: View {
     let song: Song?
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var title = "", artist = "", capo = 0, meter = 4, bpm = 80, steps: [Step] = []
+    @State private var title = ""
+    @State private var artist = ""
+    @State private var capo = 0
+    @State private var meter = 4
+    @State private var bpm = 80
+    @State private var steps: [Step] = []
 
     init(song: Song?) {
         self.song = song

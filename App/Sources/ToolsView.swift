@@ -46,7 +46,8 @@ final class TunerModel {
     var problem: String?
     @ObservationIgnored private let ear = PitchEar()
     @ObservationIgnored private var recent: [Double] = []
-    @ObservationIgnored private var quiet = 0, steady = 0
+    @ObservationIgnored private var quiet = 0
+    @ObservationIgnored private var steady = 0
     @ObservationIgnored private var muted = false
     @ObservationIgnored var onAllTuned: (() -> Void)?
 
@@ -162,7 +163,12 @@ final class MetronomeModel {
     private(set) var on = false
     @ObservationIgnored private let speaker = Speaker()
     @ObservationIgnored private var bars: [(start: Double, bpm: Int)] = []
-    @ObservationIgnored private var end = 0.0, count = 0, run = 0, taps: [Double] = [], stepping = false, since: Date?
+    @ObservationIgnored private var end = 0.0
+    @ObservationIgnored private var count = 0
+    @ObservationIgnored private var run = 0
+    @ObservationIgnored private var taps: [Double] = []
+    @ObservationIgnored private var stepping = false
+    @ObservationIgnored private var since: Date?
     @ObservationIgnored var onPractice: ((Date?) -> Void)?
 
     init() { speaker.onInterrupt = { [weak self] in self?.stop() } }
@@ -284,10 +290,12 @@ struct ChordsView: View {
 /// Listens for each string of a chord, to find the ones that buzz or don't ring.
 @MainActor @Observable
 final class StringCheck {
-    private(set) var on = false, ringing: Set<Int> = []
+    private(set) var on = false
+    private(set) var ringing: Set<Int> = []
     var problem: String?
     @ObservationIgnored private let ear = PitchEar()
-    @ObservationIgnored private var last: Int?, streak = 0
+    @ObservationIgnored private var last: Int?
+    @ObservationIgnored private var streak = 0
     let chord: Chord
     init(_ c: Chord) { chord = c }
     var remaining: [Int] { chord.notes.map(\.string).filter { !ringing.contains($0) } }

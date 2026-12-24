@@ -6,7 +6,8 @@ import SwitchbackCore
 final class SwitchTest {
     enum Phase: Equatable { case ready, countdown(Int), running, done }
     private(set) var phase: Phase = .ready
-    private(set) var left = 60, count = 0
+    private(set) var left = 60
+    private(set) var count = 0
     private(set) var hearing: String?
     var problem: String?
     @ObservationIgnored private let ear = ChordEar()
@@ -188,7 +189,8 @@ private struct AddScore: View {
     let pair: ChordPair
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var n = 20, date = Date()
+    @State private var n = 20
+    @State private var date = Date()
     var body: some View {
         NavigationStack {
             Form {
