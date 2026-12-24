@@ -1,6 +1,6 @@
 name: Check
 on:
-  push: { branches: [main] }
+  push: { branches: [main], paths-ignore: [".github/workflows/testflight.yml", "README.md"] }
   workflow_dispatch:
 concurrency: { group: check, cancel-in-progress: true }
 permissions: { contents: write }
