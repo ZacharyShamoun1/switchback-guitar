@@ -61,6 +61,7 @@ struct Root: View {
             ToolsView().tabItem { Label("Tools", systemImage: "tuningfork") }.tag(AppTab.tools)
         }
         .tint(.primary)
+        .toggleStyle(SwitchToggleStyle(tint: Color(hex: 0x1B7F46)))
         .sheet(isPresented: .init(get: { !store.log.onboarded }, set: { if !$0 { store.log.onboarded = true } })) { Welcome() }
     }
 }
