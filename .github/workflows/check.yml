@@ -3,7 +3,7 @@ on:
   push: { branches: [main] }
   workflow_dispatch:
 concurrency: { group: check, cancel-in-progress: true }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   build:
     strategy:
@@ -27,6 +27,20 @@ jobs:
       - name: Collect screenshots
         if: always()
         run: mkdir -p shots && xcrun xcresulttool export attachments --path out.xcresult --output-path shots || true; tail -c 200000 build.log > shots/build.log || true
-      - uses: actions/upload-artifact@v4
+      - name: Save screenshots to their own branch
         if: always()
-        with: { name: "shots-${{ matrix.mac }}", path: shots }
+        run: |
+          python3 - <<'P'
+          import json,os,re,subprocess
+          os.makedirs('pub',exist_ok=True)
+          try: m=json.load(open('shots/manifest.json'))
+          except Exception: m=[]
+          for t in m:
+              for a in t['attachments']:
+                  n=a.get('suggestedHumanReadableName','')
+                  if re.match(r'\d\d-',n):
+                      subprocess.run(['sips','-Z','1400','-s','format','jpeg','-s','formatOptions','80','shots/'+a['exportedFileName'],'--out','pub/'+n.split('_0_')[0]+'.jpg'],stdout=subprocess.DEVNULL)
+          P
+          grep -E 'error:|warning:.*App/Sources|App/Sources.*warning:' build.log | sort -u > pub/build.txt || true
+          cd pub && git init -q -b screenshots && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screenshots for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots

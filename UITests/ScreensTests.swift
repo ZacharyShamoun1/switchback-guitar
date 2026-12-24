@@ -49,6 +49,22 @@ final class ScreensTests: XCTestCase {
         XCTAssert(a.staticTexts["Test tune"].waitForExistence(timeout: 5)); shot("23-added")
     }
 
+    /// Turning down the microphone should explain itself, not crash or hang.
+    @MainActor func testWaitModeWithoutMicrophone() {
+        addUIInterruptionMonitor(withDescription: "mic") { alert in
+            for b in alert.buttons.allElementsBoundByIndex where b.label.hasPrefix("Don") { b.tap(); return true }
+            return false
+        }
+        let a = launch(["-song", "usa"])
+        a.buttons["Wait for me"].tap(); a.buttons["Start"].tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        let spring = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let no = spring.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
+        if no.waitForExistence(timeout: 4) { no.tap() }
+        shot("26-no-mic")
+        XCTAssert(a.buttons["Open Settings"].waitForExistence(timeout: 6) || a.buttons["Stop"].exists)
+    }
+
     @MainActor func testWelcome() {
         let a = XCUIApplication(); a.launchArguments = []; a.launch()
         XCTAssert(a.buttons["Start playing"].waitForExistence(timeout: 5)); shot("24-welcome")
