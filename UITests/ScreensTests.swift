@@ -70,11 +70,10 @@ final class ScreensTests: XCTestCase {
     }
 
     @MainActor func testDark() {
-        XCUIDevice.shared.appearance = .dark
-        defer { XCUIDevice.shared.appearance = .light }
-        _ = launch([]); shot("30-dark-today")
-        _ = launch(["-song", "skip", "-demoBeat", "6.3"]); shot("31-dark-player")
-        _ = launch(["-tab", "switches"]); shot("32-dark-switches")
+        _ = launch(["-dark"]); shot("30-dark-today")
+        _ = launch(["-dark", "-song", "skip", "-demoBeat", "6.3"]); shot("31-dark-player")
+        _ = launch(["-dark", "-tab", "switches"]); shot("32-dark-switches")
+        _ = launch(["-dark", "-tool", "metronome"]); shot("33-dark-metronome")
     }
 
     /// Turning down the microphone should explain itself, not crash or hang.

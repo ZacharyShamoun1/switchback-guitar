@@ -17,7 +17,8 @@ final class SwitchTest {
 
     var busy: Bool { switch phase { case .countdown, .running: true; default: false } }
 
-    func start(_ p: ChordPair) {
+    /// The guess is where the number wheel starts when counting by hand.
+    func start(_ p: ChordPair, guess: Int) {
         problem = nil; count = 0; hearing = nil; left = 60; counter = SwitchCounter()
         phase = .countdown(3)
         let mic = byMic
@@ -45,7 +46,7 @@ final class SwitchTest {
                 left = Int(s.seconds) + (s.attoseconds > 0 ? 1 : 0)
                 try? await Task.sleep(for: .milliseconds(100)); if Task.isCancelled { return }
             }
-            ear.stop(); left = 0; phase = .done
+            ear.stop(); left = 0; if !mic { count = min(120, guess) }; phase = .done
             OneShot.shared.beep(high: true)
         }
     }
@@ -115,7 +116,7 @@ struct SwitchesView: View {
                 }
             }
             Text("Strum one chord, switch, strum the other, and keep going for a minute. Every switch counts as one.").foregroundStyle(.secondary)
-            Button("Start the minute") { test.start(pair) }.buttonStyle(BigButton())
+            Button("Start the minute") { test.start(pair, guess: store.log.history(pair).last?.count ?? 20) }.buttonStyle(BigButton())
             Toggle(isOn: Bindable(test).byMic) {
                 VStack(alignment: .leading) {
                     Text("Count for me")
@@ -129,8 +130,13 @@ struct SwitchesView: View {
             big(test.byMic ? "\(test.count)" : "\(test.left)", test.byMic ? "\(test.left) seconds left" : "Count each clean switch")
             Button("Stop") { test.cancel() }.buttonStyle(SmallButton())
         case .done:
-            big("\(test.count)", verdict)
-            Stepper("Fix the count if it's off", value: .init(get: { test.count }, set: { test.setCount($0) }), in: 0...200)
+            if test.byMic {
+                big("\(test.count)", verdict)
+                Stepper("Fix the count if it's off", value: counted, in: 0...200)
+            } else {
+                Text("How many did you count?").font(.title2.weight(.heavy))
+                Picker("Switches", selection: counted) { ForEach(0...120, id: \.self) { Text("\($0)").tag($0) } }.pickerStyle(.wheel).frame(height: 170)
+            }
             Button("Save") {
                 store.log.scores.append(Score(date: Date(), pair: pair, count: test.count, heardByMic: test.byMic))
                 store.log.addPractice(60); let p = pair; test.cancel(); chosen = p
@@ -139,8 +145,8 @@ struct SwitchesView: View {
         }
     }
 
+    private var counted: Binding<Int> { .init(get: { test.count }, set: { test.setCount($0) }) }
     private var verdict: String {
-        if !test.byMic { return "How many did you count?" }
         let b = store.log.best(pair) ?? 0, n = test.count
         if n > b, b > 0 { return "New best, up from \(b)" }
         if n >= PracticeLog.target { return "You passed \(PracticeLog.target)" }

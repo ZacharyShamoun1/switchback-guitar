@@ -7,9 +7,16 @@ struct SwitchbackApp: App {
     @State private var nav = Nav()
     @Environment(\.scenePhase) private var scene
 
+    private var scheme: ColorScheme? {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-dark") { return .dark }
+        #endif
+        return nil
+    }
+
     var body: some Scene {
         WindowGroup {
-            Root().environment(store).environment(nav)
+            Root().environment(store).environment(nav).preferredColorScheme(scheme)
                 .onChange(of: scene) { _, s in if s != .active { store.saveNow() } }
         }
     }
