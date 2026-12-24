@@ -1,0 +1,6 @@
+.build/
+DerivedData/
+*.xcodeproj
+*.p8
+*.mobileprovision
+.DS_Store
